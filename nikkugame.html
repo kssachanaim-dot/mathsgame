@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Math Master: Multi & Div</title>
+    <style>
+        body {
+            background-color: #0d1b2a;
+            color: #e0e1dd;
+            font-family: 'Arial Black', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .whiteboard-container {
+            background-color: #1b263b;
+            padding: 20px;
+            border-radius: 20px;
+            border: 5px solid #415a77;
+            text-align: center;
+        }
+
+        #whiteboard {
+            background: white;
+            border-radius: 10px;
+            cursor: crosshair;
+            display: block;
+        }
+
+        .clear-btn {
+            margin-top: 10px;
+            padding: 10px 30px;
+            font-size: 16px;
+            background: #ff5d8f;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* MODE TOGGLE BUTTONS */
+        .mode-container {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            font-size: 18px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            transition: 0.3s;
+            background: #415a77;
+            color: white;
+        }
+
+        .mode-btn.active {
+            background: #f72585;
+            box-shadow: 0 0 15px #f72585;
+        }
+
+        #game-container {
+            background-color: #1b263b;
+            padding: 40px;
+            border-radius: 40px;
+            border: 10px solid #415a77;
+            text-align: center;
+            box-shadow: 0 0 80px rgba(0,255,255,0.2);
+            position: relative;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .high-score-board {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffee32;
+            color: #000;
+            padding: 5px 25px;
+            border-radius: 10px;
+            font-size: 18px;
+            width: 220px;
+        }
+
+        .header-ui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .level-badge {
+            background: #3a0ca3;
+            padding: 10px 20px;
+            border-radius: 15px;
+            font-size: 28px;
+        }
+
+        #question {
+            font-size: 80px;
+            margin: 20px 0;
+            color: #ffee32;
+            text-shadow: 5px 5px #000;
+        }
+
+        input {
+            font-size: 60px;
+            width: 100%;
+            max-width: 250px;
+            text-align: center;
+            border-radius: 20px;
+            border: 6px solid #4cc9f0;
+            margin-bottom: 20px;
+            outline: none;
+        }
+
+        #submit-btn {
+            width: 100%;
+            padding: 20px;
+            font-size: 30px;
+            background: #4cc9f0;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #3a94b3;
+        }
+
+        #submit-btn:active { transform: translateY(4px); box-shadow: 0 4px 0 #3a94b3; }
+
+        #feedback { height: 50px; font-size: 30px; margin-top: 20px; }
+        .shake { animation: shake 0.2s 2; }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(10px);} 75% {transform: translateX(-10px);} }
+    </style>
+</head>
+<body>
+
+<div class="mode-container">
+    <button class="mode-btn" id="btn-add" onclick="setMode('add')">ADDITION +</button>
+    <button class="mode-btn" id="btn-sub" onclick="setMode('sub')">SUBTRACTION −</button>
+    <button class="mode-btn active" id="btn-mult" onclick="setMode('mult')">MULTIPLICATION ×</button>
+    <button class="mode-btn" id="btn-div" onclick="setMode('div')">DIVISION ÷</button>
+</div>
+
+<div class="main-container">
+<div id="game-container">
+    <div class="high-score-board">🏆 RECORD: <span id="high-score">0</span></div>
+    <div class="header-ui">
+        <div style="text-align: left">
+            <div style="color: #00f5d4">WIN: <span id="score-right">0</span></div>
+            <div style="color: #ff5d8f">FAIL: <span id="score-wrong">0</span></div>
+        </div>
+        <div class="level-badge">LVL <span id="level-num">1</span></div>
+    </div>
+
+    <div id="question">? × ?</div>
+    <input type="number" id="answer" placeholder="?" autofocus>
+    <button id="submit-btn" onclick="checkAnswer()">CHECK</button>
+    <div id="feedback"></div>
+</div>
+
+<div class="whiteboard-container">
+    <h3 style="margin-top: 0; color: #ffee32;">📝 WHITEBOARD</h3>
+    <canvas id="whiteboard" width="300" height="400"></canvas>
+    <button class="clear-btn" onclick="clearWhiteboard()">CLEAR</button>
+</div>
+</div>
+
+<script>
+    // Whiteboard
+    const canvas = document.getElementById('whiteboard');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#000';
+
+    canvas.addEventListener('mousedown', () => drawing = true);
+    canvas.addEventListener('mouseup', () => { drawing = false; ctx.beginPath(); });
+    canvas.addEventListener('mousemove', draw);
+
+    function draw(e) {
+        if (!drawing) return;
+        const rect = canvas.getBoundingClientRect();
+        ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+    }
+
+    function clearWhiteboard() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    let mode = 'mult';
+    let num1, num2, correctAnswer;
+    let scores = { add: 0, sub: 0, mult: 0, div: 0 };
+    let wrongs = { add: 0, sub: 0, mult: 0, div: 0 };
+    let levels = { add: 1, sub: 1, mult: 1, div: 1 };
+
+    function setMode(newMode) {
+        mode = newMode;
+        document.getElementById('btn-add').classList.toggle('active', mode === 'add');
+        document.getElementById('btn-sub').classList.toggle('active', mode === 'sub');
+        document.getElementById('btn-mult').classList.toggle('active', mode === 'mult');
+        document.getElementById('btn-div').classList.toggle('active', mode === 'div');
+        updateUI();
+        generateQuestion();
+    }
+
+    function updateUI() {
+        document.getElementById('score-right').textContent = scores[mode];
+        document.getElementById('score-wrong').textContent = wrongs[mode];
+        document.getElementById('level-num').textContent = levels[mode];
+        document.getElementById('high-score').textContent = localStorage.getItem('highScore_' + mode) || 0;
+        document.getElementById('feedback').textContent = "";
+    }
+
+    function getNumberRange() {
+        if (levels[mode] === 1) return { min: 1, max: 10 };
+        if (levels[mode] === 2) return { min: 1, max: 16 };
+        return { min: 10, max: 30 };
+    }
+
+    function generateQuestion() {
+        const range = getNumberRange();
+        
+        if (mode === 'add') {
+            num1 = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            num2 = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            correctAnswer = num1 + num2;
+            document.getElementById('question').textContent = `${num1} + ${num2}`;
+        } else if (mode === 'sub') {
+            num1 = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            num2 = Math.floor(Math.random() * num1) + 1;
+            correctAnswer = num1 - num2;
+            document.getElementById('question').textContent = `${num1} − ${num2}`;
+        } else if (mode === 'mult') {
+            num1 = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            num2 = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            correctAnswer = num1 * num2;
+            document.getElementById('question').textContent = `${num1} × ${num2}`;
+        } else {
+            let divisor = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            let result = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            let dividend = divisor * result;
+            num1 = dividend;
+            num2 = divisor;
+            correctAnswer = result;
+            document.getElementById('question').textContent = `${num1} ÷ ${num2}`;
+        }
+        
+        document.getElementById('answer').value = '';
+        document.getElementById('answer').focus();
+    }
+
+    function checkAnswer() {
+        const userAns = parseInt(document.getElementById('answer').value);
+        const feedback = document.getElementById('feedback');
+
+        if (userAns === correctAnswer) {
+            scores[mode]++;
+            feedback.textContent = "GENIUS!";
+            feedback.style.color = "#00f5d4";
+
+            // High Score logic
+            let currentHS = localStorage.getItem('highScore_' + mode) || 0;
+            if (scores[mode] > currentHS) {
+                localStorage.setItem('highScore_' + mode, scores[mode]);
+            }
+
+            if (scores[mode] % 20 === 0) {
+                levels[mode]++;
+                feedback.textContent = "LEVEL UP! 🔥";
+            }
+            setTimeout(generateQuestion, 600);
+        } else {
+            wrongs[mode]++;
+            feedback.textContent = "TRY AGAIN!";
+            feedback.style.color = "#ff5d8f";
+            document.getElementById('game-container').classList.add('shake');
+            setTimeout(() => document.getElementById('game-container').classList.remove('shake'), 300);
+        }
+        updateUI();
+    }
+
+    document.getElementById('answer').addEventListener('keyup', (e) => { if(e.key === 'Enter') checkAnswer(); });
+    
+    // Init
+    updateUI();
+    generateQuestion();
+</script>
+</body>
+</html>
